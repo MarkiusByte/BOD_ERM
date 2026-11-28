@@ -69,6 +69,7 @@ export default function SyncSettings({ onToast }: { onToast: (m: string) => void
       <Field label="Link de la aplicación web"><input className="input" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" /></Field>
       <Field label="Clave"><input className="input font-mono" value={token} onChange={e => setToken(e.target.value)} placeholder="La muestra la hoja en Bodega ERP → Configurar conexión" /></Field>
       {url && !isScriptUrl(url) && <p className="text-xs text-amber-600">El link debería empezar con https://script.google.com/macros/s/</p>}
+      {url && isScriptUrl(url) && !/\/exec(\?|$)/.test(url.trim()) && <p className="text-xs text-amber-600">El link tiene que terminar en /exec</p>}
       <button className="btn-outline" disabled={!url || !token || testing} onClick={test}>{testing ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />} Probar conexión</button>
       {testError && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/15 dark:text-rose-200">{testError}</p>}
       {ping && (
