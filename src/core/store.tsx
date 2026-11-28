@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DB } from './domain'
 import { normalizeDB, type Mutation } from './db'
+import { stampChanges } from './changes'
 import type { StorageAdapter } from './storage/adapter'
 
 /**
@@ -9,7 +10,10 @@ import type { StorageAdapter } from './storage/adapter'
  */
 interface StoreCtx {
   db: DB
+  /** aplica un cambio del usuario (queda marcado para sincronizar) */
   update: (m: Mutation) => void
+  /** aplica un cambio que no debe marcarse (datos que llegan del servidor, estado de sync) */
+  applySilently: (m: Mutation) => void
   replace: (db: DB) => void
   storageError: string | null
 }
@@ -28,9 +32,10 @@ export function StoreProvider({ adapter, initial, children }: { adapter: Storage
 
   useEffect(() => adapter.subscribe?.(next => { fromRemote.current = true; setDb(normalizeDB(next)) }), [adapter])
 
-  const update = useCallback((m: Mutation) => setDb(m), [])
+  const update = useCallback((m: Mutation) => setDb(prev => stampChanges(prev, m(prev))), [])
+  const applySilently = useCallback((m: Mutation) => setDb(m), [])
   const replace = useCallback((next: DB) => setDb(normalizeDB(next)), [])
-  return <Ctx.Provider value={{ db, update, replace, storageError }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ db, update, applySilently, replace, storageError }}>{children}</Ctx.Provider>
 }
 
 export function useStore() {

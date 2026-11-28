@@ -3,7 +3,7 @@ import type { DB } from './domain'
 export const DB_VERSION = 1
 
 export function emptyDB(): DB {
-  return { version: DB_VERSION, settings: { businessName: 'Mi negocio' }, products: [], customers: [], movements: [], sales: [], payments: [], incomes: [] }
+  return { version: DB_VERSION, settings: { businessName: 'Mi negocio' }, products: [], customers: [], movements: [], sales: [], payments: [], incomes: [], charges: [], restocks: [], deletions: [] }
 }
 
 /** Completa campos faltantes; acá irán las migraciones cuando cambie el esquema */

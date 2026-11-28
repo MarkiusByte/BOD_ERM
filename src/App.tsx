@@ -3,10 +3,12 @@ import { Route, Routes, Navigate } from 'react-router-dom'
 import Layout from '@/app/Layout'
 import { modules } from '@/modules'
 import { PinGate } from '@/modules/auth/api'
+import { SyncProvider } from '@/modules/sync/api'
 
 export default function App() {
   return (
     <PinGate>
+      <SyncProvider>
       <Routes>
         <Route element={<Layout />}>
           {modules.flatMap(m => m.routes.map(r => (
@@ -15,6 +17,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </SyncProvider>
     </PinGate>
   )
 }

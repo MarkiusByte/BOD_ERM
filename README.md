@@ -1,7 +1,8 @@
 # Bodega ERP
 
 Sistema de gestión web y responsive (PC y celular) para la bodega: ventas, productos y precios,
-inventario (entradas/salidas), clientes con cuenta corriente e ingresos. Moneda: guaraníes (₲).
+inventario (entradas/salidas), re-stock con fotos de facturas, clientes con cuenta corriente e ingresos.
+Moneda: guaraníes (₲). Sincroniza opcionalmente con Google Sheets (ver [apps-script/GUIA.md](apps-script/GUIA.md)).
 
 ## Uso
 ```bash
@@ -17,6 +18,8 @@ src/
   core/                 Núcleo compartido, sin lógica de negocio
     domain.ts           Tipos de datos (Producto, Cliente, Venta…)
     db.ts               Base vacía, validación y migraciones
+    changes.ts          Marca cambios (updatedAt / borrados) y combina datos remotos
+    files.ts            Fotos en IndexedDB + carga remota desde Drive
     store.tsx           Estado global: db + update(mutación)
     storage/            Adaptadores de almacenamiento (hoy localStorage)
     registry.ts         Contrato de un módulo (rutas + menú)
@@ -32,19 +35,30 @@ src/
       selectors.ts      Cálculos derivados (stock, saldos, ingresos)
       pages/ components/
 ```
-Módulos: dashboard, sales, products, inventory, customers, income, settings, auth (PIN).
+Módulos: dashboard, sales, products, inventory, restock, customers, income, settings, auth (PIN), sync (Google Sheets).
+
+```
+apps-script/
+  Code.gs     Script que se pega en la hoja de Google (API + hojas + Drive)
+  GUIA.md     Pasos para conectarlo
+  test/       Prueba de Code.gs con una simulación de Apps Script (npm run test:gas)
+```
 
 ### Agregar un módulo (ej. proveedores)
 1. Crear `src/modules/suppliers/` con `index.ts`, `api.ts`, `actions.ts`, `pages/`.
 2. Si guarda datos nuevos, sumar el tipo en `core/domain.ts` y el campo en `emptyDB()` de `core/db.ts`.
 3. Agregarlo a la lista de `src/modules/index.ts`. El menú y las rutas aparecen solos.
 
-### Pasar a un servidor
-Implementar `StorageAdapter` (`core/storage/adapter.ts`) contra el backend elegido y pasarlo en `src/main.tsx`.
-Las pantallas no cambian.
+### Sincronización
+Cada cambio que hace un módulo con `update()` queda marcado automáticamente (`core/changes.ts`).
+El módulo `sync` envía esos cambios a Google Sheets y trae lo modificado allá; gana la versión más reciente.
+Para cambiar de backend, se reemplaza `modules/sync/client.ts` (o `core/storage`) sin tocar las pantallas.
+
+### Reglas del negocio
+- El stock nunca queda negativo: ventas, salidas, borrado de entradas y de re-stocks se bloquean si lo dejarían negativo.
+- Saldo del cliente = ventas a cuenta + deudas cargadas − pagos.
 
 ## Limitaciones actuales
-- Los datos viven en el navegador de cada dispositivo. PC y celular no se sincronizan solos:
-  usar Ajustes → Exportar / Importar respaldo.
+- Sin Google Sheets conectado, los datos viven solo en el navegador de cada dispositivo.
 - Borrar los datos de navegación del sitio borra la información no respaldada.
 - El PIN protege el acceso a la pantalla, no cifra los datos.

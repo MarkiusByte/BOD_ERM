@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Download, Upload, Lock, Trash2, Store, ShieldCheck, Database } from 'lucide-react'
+import { Download, Upload, Lock, Trash2, Store, ShieldCheck, Database, CloudCog } from 'lucide-react'
 import { useStore } from '@/core/store'
 import { emptyDB } from '@/core/db'
 import type { DB } from '@/core/domain'
 import { dateTime } from '@/core/format'
 import { PageHeader, Field, Modal, Confirm, Toast } from '@/components/ui'
 import { hashPin, newSalt, session } from '@/modules/auth/api'
+import { SyncSettings } from '@/modules/sync/api'
 import { useSettings } from '../api'
 import { downloadBackup, readBackup, requestPersistence, storageInfo } from '../backup'
 
@@ -14,7 +15,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
 }
 
 export default function SettingsPage() {
-  const { db, replace } = useStore()
+  const { db, replace, update: updateDb } = useStore()
   const { settings, update } = useSettings()
   const [name, setName] = useState(settings.businessName)
   const [pending, setPending] = useState<DB | null>(null)
@@ -48,6 +49,10 @@ export default function SettingsPage() {
           <p className="mt-3 text-xs text-slate-500">El PIN evita que otra persona abra el sistema en tu dispositivo. No cifra los datos: mantené también el bloqueo de pantalla de tu celular y PC.</p>
         </Section>
 
+        <Section icon={<CloudCog size={18} />} title="Sincronización con Google Sheets">
+          <SyncSettings onToast={setToast} />
+        </Section>
+
         <Section icon={<Database size={18} />} title="Respaldo y traspaso de datos">
           <p className="text-sm text-slate-600 dark:text-slate-300">Los datos viven solo en este navegador. Exportá un respaldo seguido y guardalo en Drive, WhatsApp o un pendrive. Con el mismo archivo pasás los datos a otro dispositivo.</p>
           <p className="mt-2 text-xs text-slate-500">{counts}<br />Último respaldo: {settings.lastBackup ? dateTime(settings.lastBackup) : 'nunca'}</p>
@@ -73,10 +78,10 @@ export default function SettingsPage() {
         footer={<><button className="btn-outline" onClick={() => setPinModal(false)}>Cancelar</button><button className="btn-primary" disabled={!/^\d{4}$/.test(newPin)} onClick={async () => { const salt = newSalt(); update({ pinHash: await hashPin(newPin, salt), pinSalt: salt }); session.unlock(); setPinModal(false); setToast('PIN guardado') }}>Guardar</button></>}>
         <Field label="Nuevo PIN (4 dígitos)"><input className="input text-center text-2xl tracking-[.5em]" type="password" inputMode="numeric" maxLength={4} autoFocus value={newPin} onChange={e => setNewPin(e.target.value.replace(/\D/g, ''))} /></Field>
       </Modal>
-      <Confirm open={!!pending} onClose={() => setPending(null)} confirmLabel="Reemplazar" onConfirm={() => { replace(pending!); setToast('Respaldo importado') }} title="Importar respaldo"
+      <Confirm open={!!pending} onClose={() => setPending(null)} confirmLabel="Reemplazar" onConfirm={() => { replace({ ...pending!, sync: db.sync }); setToast('Respaldo importado') }} title="Importar respaldo"
         message={pending ? `Se reemplazarán TODOS los datos actuales por los del respaldo (${pending.products.length} productos, ${pending.customers.length} clientes, ${pending.sales.length} ventas). Si querés conservar lo actual, exportá un respaldo antes.` : ''} />
-      <Confirm open={wipe} onClose={() => setWipe(false)} confirmLabel="Borrar todo" onConfirm={() => { replace({ ...emptyDB(), settings: { ...emptyDB().settings, pinHash: settings.pinHash, pinSalt: settings.pinSalt, autoLockMinutes: settings.autoLockMinutes } }); setName('Mi negocio'); setToast('Datos borrados') }} title="Borrar todos los datos"
-        message="Se eliminan productos, clientes, ventas, inventario e ingresos de este dispositivo. Usalo para empezar de cero sin los datos de ejemplo. No se puede deshacer." />
+      <Confirm open={wipe} onClose={() => setWipe(false)} confirmLabel="Borrar todo" onConfirm={() => { const e = emptyDB(); const keep = { pinHash: settings.pinHash, pinSalt: settings.pinSalt, autoLockMinutes: settings.autoLockMinutes }; if (db.sync?.url) updateDb(d => ({ ...d, products: [], customers: [], movements: [], sales: [], payments: [], incomes: [], charges: [], restocks: [], settings: { ...e.settings, ...keep } })); else replace({ ...e, settings: { ...e.settings, ...keep } }); setName('Mi negocio'); setToast('Datos borrados') }} title="Borrar todos los datos"
+        message={db.sync?.url ? "Estás conectado a Google Sheets: se eliminan productos, clientes, ventas, inventario e ingresos de este dispositivo Y de la hoja. No se puede deshacer." : "Se eliminan productos, clientes, ventas, inventario e ingresos de este dispositivo. Usalo para empezar de cero sin los datos de ejemplo. No se puede deshacer."} />
       <Toast message={toast} onDone={() => setToast(null)} />
     </>
   )

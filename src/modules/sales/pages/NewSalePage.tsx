@@ -30,17 +30,17 @@ export default function NewSale() {
   const customer = byId(customerId)
   const bal = customer ? balanceOf(customer.id) : 0
   const stockIssues = items.filter(i => i.qty > stockOf(i.productId))
-  const canSave = items.length > 0 && items.every(i => i.qty > 0) && (method !== 'credito' || !!customer)
+  const canSave = items.length > 0 && items.every(i => i.qty > 0) && stockIssues.length === 0 && (method !== 'credito' || !!customer)
 
   function add(productId: string, name: string, price: number) {
-    setItems(it => { const ex = it.find(i => i.productId === productId); return ex ? it.map(i => i === ex ? { ...i, qty: i.qty + 1 } : i) : [...it, { productId, name, price, qty: 1 }] })
+    setItems(it => { const ex = it.find(i => i.productId === productId); return ex ? it.map(i => i === ex ? { ...i, qty: Math.min(i.qty + 1, stockOf(productId)) } : i) : [...it, { productId, name, price, qty: 1 }] })
   }
   const upd = (idx: number, patch: Partial<SaleItem>) => setItems(it => it.map((i, k) => k === idx ? { ...i, ...patch } : i))
 
   function save() {
     if (!canSave) return
     const sale = createSale({ customerId: customerId || undefined, items, discount, method, note: note.trim(), date: date === todayInput() ? new Date().toISOString() : inputToIso(date) })
-    setDone(sale)
+    if (sale) setDone(sale)
   }
   function reset() { setItems([]); setCustomerId(''); setMethod('efectivo'); setDiscount(0); setReceived(0); setNote(''); setDone(null) }
 
@@ -50,7 +50,7 @@ export default function NewSale() {
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="card p-4 lg:col-span-2">
           <h2 className="mb-3 font-semibold">Agregar productos</h2>
-          <ProductPicker onPick={p => add(p.id, p.name, p.price)} />
+          <ProductPicker requireStock onPick={p => add(p.id, p.name, p.price)} />
         </section>
 
         <section className="space-y-4 lg:col-span-3">
@@ -65,13 +65,13 @@ export default function NewSale() {
                       <div className="flex items-center rounded-xl border border-slate-300 dark:border-slate-700">
                         <button className="p-2" onClick={() => upd(idx, { qty: Math.max(0, i.qty - 1) })} aria-label="Menos"><Minus size={16} /></button>
                         <input className="w-14 bg-transparent text-center tabular-nums outline-none" inputMode="decimal" value={i.qty} onChange={e => upd(idx, { qty: Number(e.target.value.replace(',', '.')) || 0 })} />
-                        <button className="p-2" onClick={() => upd(idx, { qty: i.qty + 1 })} aria-label="Más"><Plus size={16} /></button>
+                        <button disabled={i.qty >= stockOf(i.productId)} onClick={() => upd(idx, { qty: Math.min(i.qty + 1, stockOf(i.productId)) })} aria-label="Más" className="p-2 disabled:opacity-30"><Plus size={16} /></button>
                       </div>
                       <span className="text-sm text-slate-500">×</span>
                       <div className="w-32"><MoneyInput value={i.price} onChange={price => upd(idx, { price })} /></div>
                       <span className="ml-auto font-semibold tabular-nums">{money(i.qty * i.price)}</span>
                     </div>
-                    {i.qty > stockOf(i.productId) && <p className="mt-1 text-xs text-amber-600">Stock disponible: {num(stockOf(i.productId))}</p>}
+                    {i.qty > stockOf(i.productId) && <p className="mt-1 text-xs font-medium text-rose-600">Solo hay {num(stockOf(i.productId))} en stock</p>}
                   </li>
                 ))}
               </ul>
@@ -101,7 +101,7 @@ export default function NewSale() {
             {method === 'efectivo' && <Field label="Recibido (para vuelto)"><MoneyInput value={received} onChange={setReceived} /></Field>}
             {method === 'efectivo' && <div className="flex flex-col justify-end pb-2 text-sm">Vuelto: <b className="text-lg tabular-nums">{money(Math.max(0, received - total))}</b></div>}
             <Field label="Nota" className="col-span-2"><input className="input" value={note} onChange={e => setNote(e.target.value)} placeholder="Opcional" /></Field>
-            {stockIssues.length > 0 && <p className="col-span-2 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"><AlertTriangle size={16} /> Hay productos sin stock suficiente. Se puede vender igual; el stock quedará negativo.</p>}
+            {stockIssues.length > 0 && <p className="col-span-2 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-500/15 dark:text-rose-200"><AlertTriangle size={16} /> Hay productos sin stock suficiente. Bajá la cantidad o registrá una entrada en Re-stock.</p>}
           </div>
 
           {/* total fijo en móvil */}

@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { useStore } from '@/core/store'
 import * as actions from './actions'
-import { stockMap } from './selectors'
+import { stockMap, wouldGoNegative } from './selectors'
 
-export { stockMap } from './selectors'
+export { stockMap, stockOf, shortages, wouldGoNegative } from './selectors'
 export { default as StockBadge } from './components/StockBadge'
 
 export function useStock() {
@@ -14,5 +14,5 @@ export function useStock() {
 
 export function useInventory() {
   const { db, update } = useStore()
-  return { movements: db.movements, add: (m: actions.MovementInput) => update(actions.addMovement(m)), remove: (id: string) => update(actions.deleteMovement(id)) }
+  return { movements: db.movements, canDelete: (id: string) => !wouldGoNegative(db, db.movements.filter(m => m.id === id)), add: (m: actions.MovementInput) => update(actions.addMovement(m)), remove: (id: string) => update(actions.deleteMovement(id)) }
 }

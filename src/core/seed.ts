@@ -62,6 +62,9 @@ export function seedDB(): DB {
     version: 1,
     settings: { businessName: 'Bodega (datos de ejemplo)' },
     products, customers, movements, sales, payments,
+    charges: [{ id: uid(), date: iso(35), customerId: customers[3].id, amount: 85000, concept: 'Deuda anterior (cuaderno)' }],
+    restocks: [],
+    deletions: [],
     incomes: [{ id: uid(), date: iso(15), concept: 'Alquiler de heladera publicitaria', amount: 150000, method: 'transferencia' }],
   }
 }

@@ -2,7 +2,9 @@ import type { DB } from '@/core/domain'
 import { isValidDB } from '@/core/db'
 
 export function downloadBackup(db: DB) {
-  const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' })
+  const { sync: _omit, ...data } = db // la clave de sincronización no va en el respaldo
+  void _omit
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = `bodega-respaldo-${new Date().toISOString().slice(0, 10)}.json`

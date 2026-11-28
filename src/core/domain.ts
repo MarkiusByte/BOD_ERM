@@ -1,6 +1,12 @@
 export type ID = string
 
-export interface Product {
+/** Campos de sincronización que tiene todo registro */
+export interface Synced {
+  /** fecha ISO de la última modificación (la pone el store automáticamente) */
+  updatedAt?: string
+}
+
+export interface Product extends Synced {
   id: ID
   code: string
   name: string
@@ -13,7 +19,7 @@ export interface Product {
   createdAt: string
 }
 
-export interface Customer {
+export interface Customer extends Synced {
   id: ID
   name: string
   doc: string // CI o RUC
@@ -25,7 +31,7 @@ export interface Customer {
 
 export type MovementType = 'entrada' | 'salida' | 'ajuste'
 
-export interface StockMovement {
+export interface StockMovement extends Synced {
   id: ID
   date: string
   productId: ID
@@ -34,6 +40,7 @@ export interface StockMovement {
   unitCost?: number
   reason: string
   saleId?: ID
+  restockId?: ID
 }
 
 export type PaymentMethod = 'efectivo' | 'transferencia' | 'tarjeta' | 'credito'
@@ -45,7 +52,7 @@ export interface SaleItem {
   price: number
 }
 
-export interface Sale {
+export interface Sale extends Synced {
   id: ID
   number: number
   date: string
@@ -59,7 +66,7 @@ export interface Sale {
 }
 
 /** Cobro a un cliente: reduce su saldo de cuenta corriente */
-export interface Payment {
+export interface Payment extends Synced {
   id: ID
   date: string
   customerId: ID
@@ -69,12 +76,68 @@ export interface Payment {
 }
 
 /** Otros ingresos que no son ventas (ej. alquiler, servicios) */
-export interface OtherIncome {
+export interface OtherIncome extends Synced {
   id: ID
   date: string
   concept: string
   amount: number
   method: Exclude<PaymentMethod, 'credito'>
+}
+
+/** Cargo manual en la cuenta del cliente: deuda existente, ajuste, etc. */
+export interface Charge extends Synced {
+  id: ID
+  date: string
+  customerId: ID
+  amount: number
+  concept: string
+}
+
+/** Archivo adjunto (foto de factura). El contenido vive en IndexedDB y/o Google Drive. */
+export interface Attachment {
+  id: ID
+  name: string
+  mime: string
+  size: number
+  /** id del archivo en Google Drive cuando ya se subió */
+  driveId?: string
+  driveUrl?: string
+}
+
+export interface RestockItem {
+  productId: ID
+  name: string
+  qty: number
+  unitCost: number
+}
+
+/** Compra / reposición a un proveedor, con su factura */
+export interface Restock extends Synced {
+  id: ID
+  date: string
+  supplier: string
+  invoiceNumber: string
+  items: RestockItem[]
+  total: number
+  note: string
+  attachments: Attachment[]
+}
+
+/** Registro de borrado, para que la sincronización elimine en todos lados */
+export interface Deletion {
+  collection: CollectionName
+  id: ID
+  at: string
+}
+
+export interface SyncConfig {
+  url: string
+  token: string
+  /** hora del servidor de la última sincronización correcta */
+  lastPull?: string
+  /** hora local del último envío correcto */
+  lastPush?: string
+  lastError?: string
 }
 
 export interface PriceImportConfig {
@@ -107,4 +170,13 @@ export interface DB {
   sales: Sale[]
   payments: Payment[]
   incomes: OtherIncome[]
+  charges: Charge[]
+  restocks: Restock[]
+  deletions: Deletion[]
+  /** configuración de sincronización: es propia de cada dispositivo */
+  sync?: SyncConfig
 }
+
+/** Colecciones de datos que se sincronizan */
+export const COLLECTIONS = ['products', 'customers', 'movements', 'sales', 'payments', 'incomes', 'charges', 'restocks'] as const
+export type CollectionName = typeof COLLECTIONS[number]

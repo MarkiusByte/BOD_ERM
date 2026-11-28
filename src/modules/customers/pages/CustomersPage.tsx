@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, Users, ChevronRight } from 'lucide-react'
 import { money, norm } from '@/core/format'
-import { PageHeader, Modal, SearchBox, Empty, Segmented, Stat, Toast } from '@/components/ui'
+import { PageHeader, Modal, SearchBox, Empty, Segmented, Stat, Toast, Field, MoneyInput } from '@/components/ui'
 import { useCustomers, CustomerForm, blankCustomer, type CustomerInput } from '../api'
 
 export default function Customers() {
-  const { customers, balance, save, totalReceivable } = useCustomers()
+  const { customers, balance, save, totalReceivable, addCharge } = useCustomers()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'todos' | 'deudores'>('todos')
   const [form, setForm] = useState<CustomerInput | null>(null)
+  const [debt, setDebt] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
 
   const list = customers
@@ -46,8 +47,9 @@ export default function Customers() {
         )}
       </div>
       <Modal open={!!form} onClose={() => setForm(null)} title="Nuevo cliente"
-        footer={<><button className="btn-outline" onClick={() => setForm(null)}>Cancelar</button><button className="btn-primary" disabled={!form?.name.trim()} onClick={() => { save({ ...form!, name: form!.name.trim() }); setForm(null); setToast('Cliente creado') }}>Guardar</button></>}>
-        {form && <CustomerForm form={form} setForm={setForm} />}
+        footer={<><button className="btn-outline" onClick={() => setForm(null)}>Cancelar</button><button className="btn-primary" disabled={!form?.name.trim()} onClick={() => { const c = save({ ...form!, name: form!.name.trim() }); if (debt > 0) addCharge({ customerId: c.id, amount: debt, concept: 'Deuda existente', date: new Date().toISOString() }); setForm(null); setDebt(0); setToast('Cliente creado') }}>Guardar</button></>}>
+        {form && <><CustomerForm form={form} setForm={setForm} />
+          <Field label="Deuda existente (opcional)" className="mt-3"><MoneyInput value={debt} onChange={setDebt} /><span className="mt-1 block text-xs text-slate-500">Lo que este cliente ya te debía antes de usar el sistema, por ejemplo lo anotado en el cuaderno.</span></Field></>}
       </Modal>
       <Toast message={toast} onDone={() => setToast(null)} />
     </>

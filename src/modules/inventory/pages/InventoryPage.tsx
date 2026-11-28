@@ -17,7 +17,7 @@ const typeInfo: Record<MovementType, { label: string; cls: string }> = {
 export default function Inventory() {
   const { products: allProducts } = useProducts()
   const { stock, lowStock } = useStock()
-  const { movements: allMovements, add: addMovement, remove: deleteMovement } = useInventory()
+  const { movements: allMovements, add: addMovement, remove: deleteMovement, canDelete } = useInventory()
   const [tab, setTab] = useState<'stock' | 'mov'>('stock')
   const [q, setQ] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
@@ -37,8 +37,9 @@ export default function Inventory() {
   const saleValue = allProducts.reduce((a, p) => a + Math.max(0, stock.get(p.id) ?? 0) * p.price, 0)
 
   function open(t: MovementType, p: Product | null = null) { setMType(t); setProd(p); setQty(0); setCost(p?.cost ?? 0); setReason(''); setDate(todayInput()) }
+  const overdraw = mType === 'salida' && !!prod && qty > (stock.get(prod.id) ?? 0)
   function submit() {
-    if (!mType || !prod || !qty) return
+    if (!mType || !prod || !qty || overdraw) return
     // para ajuste, qty es el stock real contado -> diferencia
     const delta = mType === 'ajuste' ? qty - (stock.get(prod.id) ?? 0) : qty
     if (mType === 'ajuste' && delta === 0) { setMType(null); return }
@@ -88,7 +89,7 @@ export default function Inventory() {
                 <span className={`badge w-16 justify-center ${typeInfo[m.type].cls}`}>{typeInfo[m.type].label}</span>
                 <div className="min-w-0 flex-1"><p className="truncate font-medium">{pmap.get(m.productId)?.name ?? 'Producto eliminado'}</p><p className="truncate text-xs text-slate-500">{dateTime(m.date)} · {m.reason}{m.unitCost ? ` · costo ${money(m.unitCost)}` : ''}</p></div>
                 <span className={`font-semibold tabular-nums ${m.qty >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{m.qty > 0 ? '+' : ''}{num(m.qty)}</span>
-                {!m.saleId ? <button className="btn-ghost p-2 text-slate-400 hover:text-rose-600" onClick={() => setDel(m.id)} aria-label="Eliminar"><Trash2 size={16} /></button> : <span className="w-9" />}
+                {!m.saleId && !m.restockId ? <button className="btn-ghost p-2 text-slate-400 hover:text-rose-600 disabled:opacity-30" disabled={!canDelete(m.id)} title={canDelete(m.id) ? 'Eliminar' : 'No se puede: el stock quedaría negativo'} onClick={() => setDel(m.id)} aria-label="Eliminar"><Trash2 size={16} /></button> : <span className="w-9" />}
               </li>
             ))}
           </ul>
@@ -96,7 +97,7 @@ export default function Inventory() {
       </div>
 
       <Modal open={!!mType} onClose={() => setMType(null)} title={mType === 'entrada' ? 'Registrar entrada' : mType === 'salida' ? 'Registrar salida' : 'Ajuste por conteo'}
-        footer={<><button className="btn-outline" onClick={() => setMType(null)}>Cancelar</button><button className="btn-primary" disabled={!prod || !qty} onClick={submit}>Guardar</button></>}>
+        footer={<><button className="btn-outline" onClick={() => setMType(null)}>Cancelar</button><button className="btn-primary" disabled={!prod || !qty || overdraw} onClick={submit}>Guardar</button></>}>
         {mType && (!prod ? <ProductPicker onlyActive={false} showPrice={false} onPick={p => { setProd(p); setCost(p.cost) }} /> : (
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 flex items-center justify-between rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
@@ -106,6 +107,7 @@ export default function Inventory() {
             <Field label={mType === 'ajuste' ? 'Stock real contado' : 'Cantidad'}><MoneyInput decimals autoFocus value={qty} onChange={setQty} /></Field>
             <Field label="Fecha"><input type="date" className="input" value={date} onChange={e => setDate(e.target.value)} /></Field>
             {mType === 'entrada' && <Field label="Costo unitario" className="col-span-2"><MoneyInput value={cost} onChange={setCost} /><span className="mt-1 block text-xs text-slate-500">Actualiza el costo del producto. Total: {money(cost * qty)}</span></Field>}
+            {overdraw && <p className="col-span-2 text-sm font-medium text-rose-600">No podés sacar más de lo que hay en stock ({num(stock.get(prod.id) ?? 0)}).</p>}
             {mType === 'ajuste' && qty > 0 && <p className="col-span-2 text-sm">Diferencia: <b>{num(qty - (stock.get(prod.id) ?? 0))}</b></p>}
             <Field label="Motivo / proveedor / nota" className="col-span-2"><input className="input" value={reason} onChange={e => setReason(e.target.value)} placeholder={mType === 'entrada' ? 'Ej. Compra a Distribuidora X, factura 001-001-123' : mType === 'salida' ? 'Ej. Vencido, roto, consumo propio' : 'Ej. Conteo mensual'} /></Field>
           </div>

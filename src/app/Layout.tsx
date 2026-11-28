@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useStore } from '@/core/store'
 import { navItems, mobileNavItems } from '@/modules'
 import { BackupReminder } from '@/modules/settings/api'
+import { SyncBadge, useSync } from '@/modules/sync/api'
 
 export default function Layout() {
   const { db, storageError } = useStore()
@@ -11,6 +12,7 @@ export default function Layout() {
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   const onSale = loc.pathname === '/ventas/nueva'
   const extra = navItems.filter(n => !mobileNavItems.includes(n))
+  const { status } = useSync()
 
   return (
     <div className="min-h-dvh lg:pl-64">
@@ -27,19 +29,20 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <p className="mt-auto px-2 text-xs text-slate-400">Los datos se guardan en este navegador. Hacé respaldos seguido desde Ajustes.</p>
+        <div className="mt-auto px-2">{status === 'off' ? <p className="text-xs text-slate-400">Los datos se guardan en este navegador. Hacé respaldos seguido desde Ajustes.</p> : <SyncBadge />}</div>
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/85 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/85 lg:hidden">
         <div className="flex min-w-0 items-center gap-2"><img src="./favicon.svg" className="h-8 w-8" alt="" /><span className="truncate font-bold">{db.settings.businessName}</span></div>
-        <div className="flex gap-1">
+        <div className="flex items-center gap-1">
+          <span className="mr-1"><SyncBadge compact /></span>
           {extra.map(n => <NavLink key={n.id} to={n.path} className={({ isActive }) => `btn-ghost p-2 ${isActive ? 'text-brand-600' : ''}`} aria-label={n.label} title={n.label}><n.icon size={20} /></NavLink>)}
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-8">
         {storageError && <div className="mb-4 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/15 dark:text-rose-200"><AlertTriangle size={18} /> {storageError}</div>}
-        {loc.pathname === '/' && <BackupReminder />}
+        {loc.pathname === '/' && status === 'off' && <BackupReminder />}
         <Outlet />
       </main>
 
