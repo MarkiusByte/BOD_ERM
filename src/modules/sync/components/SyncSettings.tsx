@@ -82,7 +82,7 @@ export default function SyncSettings({ onToast }: { onToast: (m: string) => void
     <div className="space-y-3">
       <p className="text-sm text-slate-600 dark:text-slate-300">Conectá la app a tu hoja de Google para tener los mismos datos en la PC y el celular, y ver todo en hojas separadas (Productos, Inventario, Clientes, Cuentas, Ventas…).</p>
       <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600">Ver la guía paso a paso <ExternalLink size={14} /></a>
-      <Field label="Link de la aplicación web"><input className="input" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" /></Field>
+      <Field label="Link de la aplicación web (copiado desde Implementar → Administrar implementaciones)"><input className="input" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" /></Field>
       <Field label="Clave"><input className="input font-mono" value={token} onChange={e => setToken(e.target.value)} placeholder="La muestra la hoja en Bodega ERP → Configurar conexión" /></Field>
       {url && !isScriptUrl(url) && <p className="text-xs text-amber-600">El link debería empezar con https://script.google.com/macros/s/</p>}
       {url && isScriptUrl(url) && !/^https:\/\/script\.google\.com\/macros\/s\/AKfy[\w-]{30,}\/exec$/.test(url.trim()) && <p className="text-xs text-amber-600">El link no tiene la forma esperada: https://script.google.com/macros/s/AKfy…(un código largo)…/exec. Copialo con el botón “Copiar” de la ventana de implementación.</p>}

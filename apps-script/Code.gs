@@ -69,26 +69,26 @@ function setupConnection() {
   var token = props.getProperty('TOKEN');
   if (!token) { token = newToken_(); props.setProperty('TOKEN', token); }
   getFolder_();
-  var url = ScriptApp.getService().getUrl() || '(todavía no publicaste la aplicación web: Implementar → Nueva implementación)';
-  showConnection_(url, token);
+  showConnection_(token);
 }
 
 function regenerateToken() {
   var token = newToken_();
   PropertiesService.getScriptProperties().setProperty('TOKEN', token);
-  showConnection_(ScriptApp.getService().getUrl() || '', token);
+  showConnection_(token);
 }
 
 function rebuildReportsMenu() { rebuildReports_(readAll_()); SpreadsheetApp.getActive().toast('Resúmenes actualizados'); }
 
-function showConnection_(url, token) {
+// Nota: Apps Script no puede informar de forma confiable el link de la aplicación web desde acá
+// (a veces devuelve uno de prueba o de una implementación vieja), así que solo se muestra la clave.
+function showConnection_(token) {
   var html = HtmlService.createHtmlOutput(
     '<div style="font-family:Arial,sans-serif;font-size:13px">' +
-    '<p>Copiá estos dos datos en la app: <b>Ajustes → Sincronización</b>.</p>' +
-    '<p><b>Link</b><br><textarea readonly style="width:100%;height:60px" onclick="this.select()">' + url + '</textarea></p>' +
-    '<p><b>Clave</b><br><input readonly style="width:100%;font-size:16px" onclick="this.select()" value="' + token + '"></p>' +
+    '<p><b>Clave</b> (copiala en la app: Ajustes → Sincronización)<br><input readonly style="width:100%;font-size:16px" onclick="this.select()" value="' + token + '"></p>' +
+    '<p><b>Link:</b> copialo desde <b>Implementar → Administrar implementaciones</b>, botón <b>Copiar</b> debajo de "URL de la aplicación web". Debe terminar en /exec.</p>' +
     '<p style="color:#a00">No compartas la clave: con el link y la clave se pueden leer y modificar los datos de tu negocio.</p></div>'
-  ).setWidth(460).setHeight(330);
+  ).setWidth(460).setHeight(260);
   SpreadsheetApp.getUi().showModalDialog(html, 'Conexión Bodega ERP');
 }
 

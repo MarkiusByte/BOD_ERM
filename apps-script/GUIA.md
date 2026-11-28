@@ -25,9 +25,9 @@ Tiempo: unos 5 minutos. Se hace **una sola vez**, desde la PC.
 6. Cerrá la ventana con **Listo**.
 
 ## 4. Obtener el link y la clave
-1. Volvé a la pestaña de la hoja y **recargá la página** (F5).
-2. Aparece un menú nuevo **Bodega ERP** (al lado de "Ayuda"). Abrilo → **Configurar conexión con la app**.
-3. Se crean todas las hojas y se muestra una ventana con el **Link** y la **Clave**.
+1. **Link:** en Apps Script, **Implementar → Administrar implementaciones**, y tocá **Copiar** debajo de **"URL de la aplicación web"**. Tiene que terminar en `/exec`.
+   Usá siempre este link. El que muestre cualquier otro lado (por ejemplo el menú de la hoja) puede ser de una implementación vieja y no funcionar.
+2. **Clave:** volvé a la hoja y **recargá la página** (F5). Aparece el menú **Bodega ERP** (al lado de "Ayuda") → **Configurar conexión con la app**. Se crean todas las hojas y se muestra la **Clave**.
 
 ## 5. Conectar la app
 1. En la app (PC): **Ajustes → Sincronización con Google Sheets**.
