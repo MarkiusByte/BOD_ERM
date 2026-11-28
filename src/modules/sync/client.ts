@@ -25,9 +25,10 @@ async function diagnose(url: string) {
   if (!navigator.onLine) return 'Sin conexión a internet'
   const u = url.trim()
   if (/\/dev(\?|$)/.test(u)) return 'Ese es el link de prueba (/dev). Usá el link de la implementación, el que termina en /exec.'
+  if (/\/macros\/u\/\d+\//.test(u)) return 'El link tiene "/u/1/" (o similar) porque tenés varias cuentas de Google abiertas. Borrá esa parte: debe quedar https://script.google.com/macros/s/…/exec'
   if (!/\/exec(\?|$)/.test(u)) return 'El link tiene que terminar en /exec. Copialo de nuevo desde Implementar → Administrar implementaciones.'
   try {
     await fetch(u, { mode: 'no-cors' })
-    return 'Google bloqueó el pedido. En Apps Script andá a Implementar → Administrar implementaciones → ✏ Editar y revisá que "Quién tiene acceso" sea "Cualquier persona" (no "Cualquier persona con una cuenta de Google"), elegí "Nueva versión" y tocá Implementar.'
+    return 'Google respondió con una página de error en vez de los datos. Abrí el link en otra pestaña para ver qué dice. Las causas más comunes son: el script no estaba guardado cuando lo implementaste, falta autorizarlo, o "Ejecutar como" no es "Yo".'
   } catch { return 'No se pudo llegar al link. Revisá que esté completo y que tengas internet.' }
 }
