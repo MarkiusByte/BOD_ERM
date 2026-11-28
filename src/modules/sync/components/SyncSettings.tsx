@@ -71,7 +71,11 @@ export default function SyncSettings({ onToast }: { onToast: (m: string) => void
       {url && !isScriptUrl(url) && <p className="text-xs text-amber-600">El link debería empezar con https://script.google.com/macros/s/</p>}
       {url && isScriptUrl(url) && !/\/exec(\?|$)/.test(url.trim()) && <p className="text-xs text-amber-600">El link tiene que terminar en /exec</p>}
       <button className="btn-outline" disabled={!url || !token || testing} onClick={test}>{testing ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />} Probar conexión</button>
-      {testError && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/15 dark:text-rose-200">{testError}</p>}
+      {testError && <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/15 dark:text-rose-200">
+        <p>{testError}</p>
+        <p className="mt-2 text-xs">Para revisar: abrí el link en otra pestaña. Si todo está bien, tiene que mostrar un texto que empieza con <code>{'{"ok":true,"app":"bodega-erp"'}</code>.</p>
+        <a href={url.trim()} target="_blank" rel="noreferrer" className="btn-outline mt-2 inline-flex"><ExternalLink size={14} /> Abrir el link</a>
+      </div>}
       {ping && (
         <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-100">
           <p className="font-medium">Conexión correcta con “{ping.spreadsheet}”.</p>
