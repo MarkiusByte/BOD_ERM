@@ -5,7 +5,7 @@ export async function callScript<T = Record<string, unknown>>(cfg: Pick<SyncConf
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
-    const res = await fetch(cfg.url.trim(), { method: 'POST', body: JSON.stringify({ ...payload, action, token: cfg.token.trim() }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal, redirect: 'follow' })
+    const res = await fetch(cfg.url.replace(/\s+/g, ''), { method: 'POST', body: JSON.stringify({ ...payload, action, token: cfg.token.replace(/\s+/g, '') }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal, redirect: 'follow' })
     const text = await res.text()
     let data: { ok?: boolean; error?: string }
     try { data = JSON.parse(text) } catch { throw new Error(text.includes('<html') ? 'El link no responde como la app de Google. Revisá que sea el de "Aplicación web" y que el acceso sea "Cualquier persona".' : 'Respuesta inválida del servidor') }
@@ -23,7 +23,7 @@ export const isScriptUrl = (u: string) => /^https:\/\/script\.google(usercontent
 /** Cuando el navegador bloquea la respuesta, averigua si es falta de internet o un permiso de Google */
 async function diagnose(url: string) {
   if (!navigator.onLine) return 'Sin conexión a internet'
-  const u = url.trim()
+  const u = url.replace(/\s+/g, '')
   if (/\/dev(\?|$)/.test(u)) return 'Ese es el link de prueba (/dev). Usá el link de la implementación, el que termina en /exec.'
   if (/\/macros\/u\/\d+\//.test(u)) return 'El link tiene "/u/1/" (o similar) porque tenés varias cuentas de Google abiertas. Borrá esa parte: debe quedar https://script.google.com/macros/s/…/exec'
   if (!/\/exec(\?|$)/.test(u)) return 'El link tiene que terminar en /exec. Copialo de nuevo desde Implementar → Administrar implementaciones.'

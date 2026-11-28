@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { RefreshCw, Link2, Unplug, CheckCircle2, AlertTriangle, Loader2, ExternalLink } from 'lucide-react'
 import { useStore } from '@/core/store'
 import { COLLECTIONS } from '@/core/domain'
@@ -6,6 +7,8 @@ import { dateTime } from '@/core/format'
 import { Field, Confirm } from '@/components/ui'
 import { callScript, isScriptUrl } from '../client'
 import { useSync } from '../SyncProvider'
+import { clean, decodeSetup } from '../setupLink'
+import ShareSetup from './ShareSetup'
 
 const GUIDE_URL = 'https://github.com/MarkiusByte/BOD_ERM/blob/main/apps-script/GUIA.md'
 type Ping = { spreadsheet: string; counts: Record<string, number> }
@@ -16,6 +19,18 @@ export default function SyncSettings({ onToast }: { onToast: (m: string) => void
   const { status, pending, lastSync, error, syncNow } = useSync()
   const [url, setUrl] = useState(db.sync?.url ?? '')
   const [token, setToken] = useState(db.sync?.token ?? '')
+  const loc = useLocation(), nav = useNavigate()
+  // link o QR de "Conectar otro dispositivo": completa los datos y prueba solo
+  useEffect(() => {
+    const code = new URLSearchParams(loc.search).get('conectar')
+    if (!code) return
+    const cfg = decodeSetup(code)
+    nav('/ajustes', { replace: true })
+    if (!cfg || db.sync?.url) return
+    setUrl(cfg.url); setToken(cfg.token)
+    setTesting(true); setTestError('')
+    callScript<Ping>(cfg, 'ping').then(setPing).catch(e => setTestError((e as Error).message)).finally(() => setTesting(false))
+  }, [loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
   const [ping, setPing] = useState<Ping | null>(null)
   const [testing, setTesting] = useState(false)
   const [testError, setTestError] = useState('')
@@ -25,13 +40,13 @@ export default function SyncSettings({ onToast }: { onToast: (m: string) => void
 
   async function test() {
     setTesting(true); setTestError(''); setPing(null)
-    try { setPing(await callScript<Ping>({ url, token }, 'ping')) } catch (e) { setTestError((e as Error).message) }
+    try { setPing(await callScript<Ping>({ url: clean(url), token: clean(token) }, 'ping')) } catch (e) { setTestError((e as Error).message) }
     setTesting(false)
   }
   const sheetRows = ping ? Object.values(ping.counts).reduce((a, n) => a + n, 0) : 0
 
   function connect(mode: 'merge' | 'useSheet') {
-    const base = { url: url.trim(), token: token.trim() }
+    const base = { url: clean(url), token: clean(token) }
     if (mode === 'useSheet') {
       const now = new Date().toISOString()
       applySilently(d => ({ ...d, ...Object.fromEntries(COLLECTIONS.map(c => [c, []])), deletions: [], sync: { ...base, lastPush: now } }))
@@ -53,6 +68,7 @@ export default function SyncSettings({ onToast }: { onToast: (m: string) => void
       </div>
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" disabled={status === 'syncing'} onClick={() => syncNow()}>{status === 'syncing' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar ahora</button>
+        <ShareSetup url={db.sync!.url} token={db.sync!.token} />
         <button className="btn-ghost text-rose-600" onClick={() => setConfirmOff(true)}><Unplug size={16} /> Desconectar</button>
       </div>
       <p className="text-xs text-slate-500">La app consulta la hoja cada 30 segundos mientras está abierta. Los precios y productos que cambies en la hoja aparecen acá en la próxima consulta.</p>
