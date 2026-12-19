@@ -69,20 +69,22 @@ export function buildPlan(rows: Record<string, unknown>[], cfg: PriceImportConfi
   for (const r of rows) {
     const key = keyCol ? norm(String(r[keyCol] ?? '')).trim() : ''
     const price = c.price ? parseMoney(r[c.price]) : null
-    if (!key || price === null || seen.has(key)) { plan.skipped++; continue }
-    seen.add(key)
     const cost = c.cost ? parseMoney(r[c.cost]) : null
+    // una fila sirve si trae precio de venta o costo (se puede actualizar solo el costo)
+    if (!key || (price === null && cost === null) || seen.has(key)) { plan.skipped++; continue }
+    seen.add(key)
     const category = c.category ? String(r[c.category] ?? '').trim() : ''
     const p = index.get(key)
     if (p) {
       const ch: ImportPlan['changes'][number] = { product: p }
-      if (price !== p.price) ch.price = price
+      if (price !== null && price !== p.price) ch.price = price
       if (cost !== null && cost !== p.cost) ch.cost = cost
       if (category && category !== p.category) ch.category = category
       if (ch.price !== undefined || ch.cost !== undefined || ch.category !== undefined) plan.changes.push(ch)
     } else if (cfg.createMissing) {
       const name = c.name ? String(r[c.name] ?? '').trim() : ''
-      if (!name) { plan.unmatched.push(String(r[keyCol!])); continue }
+      // un producto nuevo necesita nombre y precio de venta
+      if (!name || price === null) { plan.unmatched.push(String(r[keyCol!])); continue }
       plan.creates.push({ name, code: c.code ? String(r[c.code] ?? '').trim() : '', price, cost: cost ?? 0, category, unit: c.unit ? String(r[c.unit] ?? '').trim() || 'unidad' : 'unidad' })
     } else plan.unmatched.push(String(r[keyCol!]))
   }

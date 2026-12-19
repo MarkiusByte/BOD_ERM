@@ -8,7 +8,7 @@ import { useProducts } from '../api'
 import { readWorkbook, sheetsCsvUrl, guessColumns, buildPlan, type Sheet } from '../excel'
 
 const defaultCfg: PriceImportConfig = { match: 'code', columns: {}, createMissing: false }
-const colLabels: [keyof PriceImportConfig['columns'], string][] = [['code', 'Código'], ['name', 'Nombre'], ['price', 'Precio de venta *'], ['cost', 'Costo'], ['category', 'Categoría'], ['unit', 'Unidad']]
+const colLabels: [keyof PriceImportConfig['columns'], string][] = [['code', 'Código'], ['name', 'Nombre'], ['price', 'Precio de venta'], ['cost', 'Costo'], ['category', 'Categoría'], ['unit', 'Unidad']]
 
 export default function PriceImport({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (msg: string) => void }) {
   const { products, bulkUpsert } = useProducts()
@@ -21,7 +21,7 @@ export default function PriceImport({ open, onClose, onDone }: { open: boolean; 
   const [error, setError] = useState('')
 
   const sheet = sheets?.find(s => s.name === sheetName) ?? sheets?.[0]
-  const plan = useMemo(() => sheet && cfg.columns.price ? buildPlan(sheet.rows, cfg, products) : null, [sheet, cfg, products])
+  const plan = useMemo(() => sheet && (cfg.columns.price || cfg.columns.cost) ? buildPlan(sheet.rows, cfg, products) : null, [sheet, cfg, products])
 
   function loaded(s: Sheet[], src: Partial<PriceImportConfig>) {
     setSheets(s)
@@ -100,15 +100,16 @@ export default function PriceImport({ open, onClose, onDone }: { open: boolean; 
             </label>
             <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={cfg.createMissing} onChange={e => setCfg({ ...cfg, createMissing: e.target.checked })} /> Crear los productos que no existan</label>
           </div>
-          {!cfg.columns.price || !(cfg.match === 'code' ? cfg.columns.code : cfg.columns.name) ? <p className="text-sm text-amber-600">Elegí al menos la columna de precio y la de {cfg.match === 'code' ? 'código' : 'nombre'}.</p> : plan && (
+          {!(cfg.columns.price || cfg.columns.cost) || !(cfg.match === 'code' ? cfg.columns.code : cfg.columns.name) ? <p className="text-sm text-amber-600">Elegí al menos la columna de precio de venta o de costo, y la de {cfg.match === 'code' ? 'código' : 'nombre'}.</p> : plan && (
             <div className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
-              <p className="mb-2 font-medium">{plan.changes.length} cambios · {plan.creates.length} nuevos · {plan.unmatched.length} sin coincidencia{plan.skipped ? ` · ${plan.skipped} filas vacías o sin precio` : ''}</p>
+              <p className="mb-2 font-medium">{plan.changes.length} cambios · {plan.creates.length} nuevos · {plan.unmatched.length} sin coincidencia{plan.skipped ? ` · ${plan.skipped} filas vacías o sin precio ni costo` : ''}</p>
               <ul className="max-h-56 space-y-1 overflow-y-auto">
                 {plan.changes.map(c => (
                   <li key={c.product.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 py-1 last:border-0 dark:border-slate-700">
                     <span className="truncate">{c.product.name}</span>
                     {c.price !== undefined && <span className="flex items-center gap-1 tabular-nums text-xs"><s className="text-slate-400">{money(c.product.price)}</s><ArrowRight size={12} /><b className={c.price > c.product.price ? 'text-rose-600' : 'text-emerald-600'}>{money(c.price)}</b></span>}
-                    {c.price === undefined && <span className="text-xs text-slate-500">costo/categoría</span>}
+                    {c.price === undefined && c.cost !== undefined && <span className="flex items-center gap-1 tabular-nums text-xs text-slate-500">costo <s className="text-slate-400">{money(c.product.cost)}</s><ArrowRight size={12} /><b>{money(c.cost)}</b></span>}
+                    {c.price === undefined && c.cost === undefined && <span className="text-xs text-slate-500">categoría</span>}
                   </li>
                 ))}
                 {plan.creates.map((p, i) => <li key={'n' + i} className="flex justify-between border-b border-slate-200 py-1 dark:border-slate-700"><span className="truncate">{p.name} <span className="badge bg-brand-100 text-brand-700">nuevo</span></span><b className="tabular-nums text-xs">{money(p.price ?? 0)}</b></li>)}
